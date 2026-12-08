@@ -38,6 +38,9 @@ Elle reprend le schéma de noms d'entités de l'ancienne intégration communauta
 | Apps | CPU et mémoire de chaque app | `sensor.truenas_apps_my_app_cpu`, `sensor.truenas_apps_my_app_memory` |
 | Partages | activer / couper chaque partage SMB | `switch.truenas_shares_public` |
 | Configuration | sauvegarde de la configuration TrueNAS dans `<config>/truenas_backups` (10 gardées) | `button.truenas_system_config_backup`, action `truenas_ws.config_backup` |
+| Pools | remplissage en % | `sensor.truenas_system_tank_usage` |
+| Pools | branché / débranché : reste disponible quand le pool est exporté (disque de sauvegarde externe), au lieu de passer « indisponible » | `binary_sensor.truenas_system_externe_connected` |
+| Tâches | date de la dernière réussite de chaque réplication et synchro cloud, gardée après un échec, un redémarrage de Home Assistant ou l'export du pool cible | `sensor.truenas_replication_my_task_last_success`, `sensor.truenas_cloudsync_my_task_last_success` |
 
 Les statistiques en direct (CPU, mémoire, ARC, réseau) arrivent par l'événement
 `reporting.realtime`. Le reste est lu toutes les 30 s (réglable), les températures de
@@ -46,6 +49,20 @@ toutes les 30 min.
 
 Les nouveaux éléments apparaissent sans redémarrage : pool importé, disque branché, app
 installée, nouvelle tâche…
+
+Exemple : être prévenu quand la sauvegarde externe a plus de 15 jours.
+
+```yaml
+triggers:
+  - trigger: template
+    value_template: >
+      {{ now() - states('sensor.truenas_replication_copie_vers_disque_externe_last_success')
+         | as_datetime > timedelta(days=15) }}
+actions:
+  - action: notify.notify
+    data:
+      message: "Sauvegarde externe de plus de 15 jours : branche le disque."
+```
 
 ### Actions
 

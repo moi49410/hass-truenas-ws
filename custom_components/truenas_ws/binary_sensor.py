@@ -22,6 +22,7 @@ from .const import (
     DEV_SERVICES,
     DEV_SYSTEM,
     GIB,
+    PROTECTED_POOLS,
 )
 from .coordinator import (
     TrueNASConfigEntry,
@@ -138,6 +139,27 @@ def _realign_existing(coordinator: TrueNASCoordinator) -> None:
             registry.async_update_entity(tmp, new_entity_id=wanted)
 
 
+def _pools_in_registry(coordinator: TrueNASCoordinator) -> list[str]:
+    """Pools that already have a health sensor, imported now or not.
+
+    Lets a pool that was exported before this version (an unplugged backup
+    disk) get its "connected" sensor without having to import it first.
+    """
+    registry = er.async_get(coordinator.hass)
+    entry = coordinator.config_entry
+    prefix = f"{entry.unique_id or entry.entry_id}_pool_"
+    names: list[str] = []
+    for reg in er.async_entries_for_config_entry(registry, entry.entry_id):
+        uid = reg.unique_id
+        if reg.domain == "binary_sensor" and uid.startswith(prefix):
+            name = uid.removeprefix(prefix)
+            if name.endswith("_healthy"):
+                name = name.removesuffix("_healthy")
+                if name not in PROTECTED_POOLS and name != coordinator.boot_pool:
+                    names.append(name)
+    return names
+
+
 def _build(coordinator: TrueNASCoordinator) -> dict[str, Callable[[], Entity]]:
     data = coordinator.data
     out: dict[str, Callable[[], Entity]] = {}
@@ -168,6 +190,24 @@ def _build(coordinator: TrueNASCoordinator) -> dict[str, Callable[[], Entity]]:
             lambda d, n=pool_name: bool(d.pools[n].get("healthy")),
             lambda d, n=pool_name: n in d.pools,
             lambda d, n=pool_name: _pool_health_attrs(d.pools[n]),
+        )
+
+    # Pool connected: on = imported. Kept for every data pool ever seen, so
+    # an exported pool (external backup disk) reads "off" instead of going
+    # unavailable.
+    for pool_name in coordinator.known_pools:
+        add(
+            f"pool_connected_{pool_name}",
+            DEV_SYSTEM,
+            f"{pool_name} connected",
+            f"pool_{pool_name}_connected",
+            lambda d, n=pool_name: n in d.pools,
+            lambda d: True,
+            lambda d, n=pool_name: {
+                "Status": (d.pools.get(n) or {}).get("status"),
+                "Path": (d.pools.get(n) or {}).get("path"),
+            },
+            BinarySensorDeviceClass.PLUG,
         )
 
     # Services: on = running.
@@ -298,5 +338,7 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up the binary sensors."""
-    _realign_existing(entry.runtime_data)
+    coordinator = entry.runtime_data
+    _realign_existing(coordinator)
+    coordinator.remember_pools(_pools_in_registry(coordinator))
     add_dynamic_entities(entry, async_add_entities, _build)
