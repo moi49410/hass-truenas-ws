@@ -12,6 +12,9 @@ CONF_VERIFY_SSL: Final = "verify_ssl"
 CONF_SCAN_INTERVAL: Final = "scan_interval"
 CONF_FILTER_TEMPS: Final = "filter_spurious_temps"
 CONF_MAC: Final = "mac"
+# Data pools seen at least once (kept so an exported pool, such as an
+# external backup disk, still has a "connected" sensor that reads off).
+CONF_KNOWN_POOLS: Final = "known_pools"
 
 DEFAULT_VERIFY_SSL: Final = False
 DEFAULT_SCAN_INTERVAL: Final = 30  # seconds

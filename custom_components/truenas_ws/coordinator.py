@@ -25,6 +25,7 @@ from .const import (
     APP_STATS_INTERVAL,
     APP_UPGRADE_SUMMARY_INTERVAL,
     CONF_FILTER_TEMPS,
+    CONF_KNOWN_POOLS,
     CONF_MAC,
     CONF_SCAN_INTERVAL,
     DEFAULT_FILTER_TEMPS,
@@ -145,6 +146,7 @@ class TrueNASCoordinator(DataUpdateCoordinator[TrueNASData]):
         self._good_temps: dict[str, float] = {}
         self._temp_filter: dict[str, dict[str, Any]] = {}
         self._seen_alerts: set[str] | None = None
+        self.boot_pool: str | None = None
 
     # ------------------------------------------------------------------ #
     async def async_shutdown(self) -> None:
@@ -228,9 +230,12 @@ class TrueNASCoordinator(DataUpdateCoordinator[TrueNASData]):
         # Pools -------------------------------------------------------- #
         for pool in await self._optional("pool.query") or []:
             data.pools[pool["name"]] = pool
+        data_pools = list(data.pools)
         boot_state = await self._optional("boot.get_state")
         if isinstance(boot_state, dict) and boot_state.get("name"):
+            self.boot_pool = boot_state["name"]
             data.pools.setdefault(boot_state["name"], boot_state)
+        self.remember_pools(data_pools)
 
         # Datasets ----------------------------------------------------- #
         datasets = await self._optional(
@@ -429,6 +434,21 @@ class TrueNASCoordinator(DataUpdateCoordinator[TrueNASData]):
                 entry, data={**entry.data, CONF_MAC: mac}
             )
 
+    @property
+    def known_pools(self) -> list[str]:
+        """Data pools seen at least once, imported now or not."""
+        return list(self.config_entry.data.get(CONF_KNOWN_POOLS) or [])
+
+    def remember_pools(self, names: list[str]) -> None:
+        """Keep the names of data pools so exported ones are not forgotten."""
+        known = self.known_pools
+        new = [n for n in names if n not in known]
+        if new:
+            entry = self.config_entry
+            self.hass.config_entries.async_update_entry(
+                entry, data={**entry.data, CONF_KNOWN_POOLS: sorted(known + new)}
+            )
+
     def _fire_new_alerts(self, alerts: list[dict[str, Any]]) -> None:
         """Fire truenas_ws_alert for alerts that appeared since the last poll."""
         active = {
@@ -453,6 +473,30 @@ class TrueNASCoordinator(DataUpdateCoordinator[TrueNASData]):
         """Force the next poll to re-read the system update status."""
         self._last_update_check = None
         self._last_upgrade_summary = None
+
+
+_SUCCESS_STATES = {"FINISHED", "SUCCESS"}
+
+
+def _job_success_time(job: Any) -> datetime | None:
+    if isinstance(job, dict) and job.get("state") == "SUCCESS":
+        return parse_date(job.get("time_finished"))
+    return None
+
+
+def replication_last_success(rep: dict[str, Any]) -> datetime | None:
+    """End time of the last run when it succeeded, else None."""
+    state = rep.get("state")
+    if isinstance(state, dict) and state.get("state") in _SUCCESS_STATES:
+        when = parse_date(state.get("datetime"))
+        if when is not None:
+            return when
+    return _job_success_time(rep.get("job"))
+
+
+def cloudsync_last_success(task: dict[str, Any]) -> datetime | None:
+    """End time of the last cloud sync run when it succeeded, else None."""
+    return _job_success_time(task.get("job"))
 
 
 def _flatten_datasets(items: list[dict[str, Any]]) -> list[dict[str, Any]]:

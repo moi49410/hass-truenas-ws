@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from datetime import datetime
 from typing import Any
 
 from homeassistant.components.sensor import (
+    RestoreSensor,
     SensorDeviceClass,
     SensorEntity,
     SensorStateClass,
@@ -35,8 +37,10 @@ from .coordinator import (
     TrueNASCoordinator,
     TrueNASData,
     alert_text,
+    cloudsync_last_success,
     parse_date,
     prop,
+    replication_last_success,
 )
 from .entity import TrueNASEntity, add_dynamic_entities, clean_attrs
 
@@ -93,6 +97,33 @@ class TrueNASSensor(TrueNASEntity, SensorEntity):
             return clean_attrs(self._attrs_fn(self.data))
         except (KeyError, TypeError, ValueError):
             return None
+
+
+class TrueNASLastSuccessSensor(TrueNASSensor, RestoreSensor):
+    """Time of the last successful run, kept across restarts and failures.
+
+    TrueNAS only reports the latest run: after a failed run, or while the
+    target pool is exported, the last success would otherwise be lost.
+    """
+
+    _restored: datetime | None = None
+
+    async def async_added_to_hass(self) -> None:
+        """Restore the last known success."""
+        await super().async_added_to_hass()
+        last = await self.async_get_last_sensor_data()
+        if last is not None and isinstance(last.native_value, datetime):
+            self._restored = last.native_value
+
+    @property
+    def native_value(self) -> datetime | None:
+        """Most recent of the restored value and the one read from the NAS."""
+        current = super().native_value
+        if isinstance(current, datetime) and (
+            self._restored is None or current > self._restored
+        ):
+            self._restored = current
+        return self._restored
 
 
 # ---------------------------------------------------------------------- #
@@ -278,6 +309,18 @@ def _build(coordinator: TrueNASCoordinator) -> dict[str, Callable[[], Entity]]:
             attrs_fn=lambda d, n=pool_name: _pool_attrs(d.pools[n]),
             **size_kw,
         )
+        add(
+            f"pool_usage_{pool_name}",
+            DEV_SYSTEM,
+            f"{pool_name} usage",
+            f"pool_{pool_name}_usage",
+            lambda d, n=pool_name: _pool_attrs(d.pools[n])["Usage"],
+            exists_fn=lambda d, n=pool_name: n in d.pools,
+            native_unit_of_measurement=PERCENTAGE,
+            state_class=SensorStateClass.MEASUREMENT,
+            suggested_display_precision=1,
+            icon="mdi:chart-donut",
+        )
 
     # Network interfaces -------------------------------------------- #
     rate_kw = {
@@ -441,6 +484,35 @@ def _build(coordinator: TrueNASCoordinator) -> dict[str, Callable[[], Entity]]:
                 "State": _rep_state(d.replications[i]),
                 **_job_attrs(d.replications[i].get("job")),
             },
+        )
+
+    # Last successful run (replications and cloud syncs) -------------- #
+    def add_last_success(key: str, *args: Any, **kwargs: Any) -> None:
+        out[key] = lambda: TrueNASLastSuccessSensor(
+            coordinator,
+            *args,
+            device_class=SensorDeviceClass.TIMESTAMP,
+            icon="mdi:calendar-check",
+            **kwargs,
+        )
+
+    for rep_id, rep in data.replications.items():
+        add_last_success(
+            f"rep_last_success_{rep_id}",
+            DEV_REPLICATION,
+            f"{rep.get('name') or f'task {rep_id}'} last success",
+            f"replication_{rep_id}_last_success",
+            lambda d, i=rep_id: replication_last_success(d.replications[i]),
+            exists_fn=lambda d, i=rep_id: i in d.replications,
+        )
+    for cs_id, cs in data.cloudsyncs.items():
+        add_last_success(
+            f"cs_last_success_{cs_id}",
+            DEV_CLOUDSYNC,
+            f"{cs.get('description') or f'task {cs_id}'} last success",
+            f"cloudsync_{cs_id}_last_success",
+            lambda d, i=cs_id: cloudsync_last_success(d.cloudsyncs[i]),
+            exists_fn=lambda d, i=cs_id: i in d.cloudsyncs,
         )
 
     # Periodic snapshot tasks ----------------------------------------- #
