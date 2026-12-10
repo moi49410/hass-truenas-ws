@@ -59,6 +59,7 @@ class TrueNASButton(TrueNASEntity, ButtonEntity):
 
 
 async def _power(button: TrueNASButton, method: str) -> None:
+    button.coordinator.settings_gate.check()
     try:
         await button.coordinator.client.call(method, [REASON])
     except TrueNASError as err:

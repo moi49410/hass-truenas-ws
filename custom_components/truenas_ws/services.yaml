@@ -215,3 +215,168 @@ wake:
       selector:
         config_entry:
           integration: truenas_ws
+
+task_update:
+  fields:
+    type:
+      required: true
+      selector:
+        select:
+          options: ["replication", "snapshot_task", "cloudsync"]
+    name:
+      required: true
+      example: "Copie vers disque externe"
+      selector:
+        text:
+    enabled:
+      selector:
+        boolean:
+    schedule:
+      example: '{"minute": "0", "hour": "2", "dow": "*"}'
+      selector:
+        object:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: truenas_ws
+
+share_update:
+  fields:
+    protocol:
+      required: true
+      selector:
+        select:
+          options: ["smb", "nfs"]
+    name:
+      required: true
+      example: "Documents"
+      selector:
+        text:
+    enabled:
+      selector:
+        boolean:
+    readonly:
+      selector:
+        boolean:
+    comment:
+      selector:
+        text:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: truenas_ws
+
+dataset_lock:
+  fields:
+    name:
+      required: true
+      example: "tank/private"
+      selector:
+        text:
+    force_unmount:
+      default: false
+      selector:
+        boolean:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: truenas_ws
+
+dataset_unlock:
+  fields:
+    name:
+      required: true
+      example: "Externe"
+      selector:
+        text:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: truenas_ws
+
+dataset_update:
+  fields:
+    name:
+      required: true
+      example: "tank/documents"
+      selector:
+        text:
+    quota:
+      selector:
+        number:
+          min: 0
+          max: 1000000000000000
+          mode: box
+          unit_of_measurement: B
+    refquota:
+      selector:
+        number:
+          min: 0
+          max: 1000000000000000
+          mode: box
+          unit_of_measurement: B
+    comments:
+      selector:
+        text:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: truenas_ws
+
+user_create:
+  fields:
+    username:
+      required: true
+      example: "line"
+      selector:
+        text:
+    full_name:
+      required: true
+      example: "Line"
+      selector:
+        text:
+    password:
+      required: true
+      selector:
+        text:
+          type: password
+    groups:
+      example: '["builtin_users"]'
+      selector:
+        object:
+    smb:
+      default: true
+      selector:
+        boolean:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: truenas_ws
+
+user_update:
+  fields:
+    username:
+      required: true
+      example: "line"
+      selector:
+        text:
+    full_name:
+      selector:
+        text:
+    password:
+      selector:
+        text:
+          type: password
+    groups:
+      selector:
+        object:
+    locked:
+      selector:
+        boolean:
+    smb:
+      selector:
+        boolean:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: truenas_ws

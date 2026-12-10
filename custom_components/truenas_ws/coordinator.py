@@ -147,6 +147,8 @@ class TrueNASCoordinator(DataUpdateCoordinator[TrueNASData]):
         self._temp_filter: dict[str, dict[str, Any]] = {}
         self._seen_alerts: set[str] | None = None
         self.boot_pool: str | None = None
+        # Set by async_setup_entry (settings_gate.SettingsGate).
+        self.settings_gate: Any = None
 
     # ------------------------------------------------------------------ #
     async def async_shutdown(self) -> None:

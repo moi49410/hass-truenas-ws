@@ -19,6 +19,14 @@ CONF_KNOWN_POOLS: Final = "known_pools"
 # export because TrueNAS drops them from its key database when a pool is
 # exported, and used to unlock the pool again after the next import.
 CONF_POOL_KEYS: Final = "pool_keys"
+# Settings lock: hashed code (never the code itself) that must be entered on
+# the lock entity before any settings action (and reboot/shutdown) runs.
+CONF_SETTINGS_CODE: Final = "settings_code"
+CONF_SETTINGS_CODE_HASH: Final = "settings_code_hash"
+CONF_SETTINGS_CODE_SALT: Final = "settings_code_salt"
+SETTINGS_UNLOCK_MINUTES: Final = 15
+SETTINGS_MAX_FAILURES: Final = 5
+SETTINGS_LOCKOUT_MINUTES: Final = 15
 
 DEFAULT_VERIFY_SSL: Final = False
 DEFAULT_SCAN_INTERVAL: Final = 30  # seconds
