@@ -50,6 +50,15 @@ toutes les 30 min.
 Les nouveaux éléments apparaissent sans redémarrage : pool importé, disque branché, app
 installée, nouvelle tâche…
 
+### Disque de sauvegarde externe chiffré
+
+TrueNAS efface de sa base la clé d'un pool chiffré quand on l'exporte : au branchement suivant, le pool reste verrouillé.
+Depuis la 0.7.0, `truenas_ws.pool_export` garde d'abord dans Home Assistant la clé de chaque dataset chiffré **par clé**
+(pas par phrase secrète), et `truenas_ws.pool_import` s'en sert pour déverrouiller le pool juste après l'import
+(`unlocked_with_saved_keys` dans la réponse). Si une clé ne peut pas être gardée, l'export est annulé.
+La clé est stockée dans l'entrée de configuration de l'intégration (et donc dans les sauvegardes de Home Assistant) :
+garde aussi une copie exportée depuis TrueNAS ailleurs que sur le NAS.
+
 Exemple : être prévenu quand la sauvegarde externe a plus de 15 jours.
 
 ```yaml

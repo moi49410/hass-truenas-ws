@@ -15,6 +15,10 @@ CONF_MAC: Final = "mac"
 # Data pools seen at least once (kept so an exported pool, such as an
 # external backup disk, still has a "connected" sensor that reads off).
 CONF_KNOWN_POOLS: Final = "known_pools"
+# Encryption keys (HEX) of key-encrypted datasets of exported pools, saved at
+# export because TrueNAS drops them from its key database when a pool is
+# exported, and used to unlock the pool again after the next import.
+CONF_POOL_KEYS: Final = "pool_keys"
 
 DEFAULT_VERIFY_SSL: Final = False
 DEFAULT_SCAN_INTERVAL: Final = 30  # seconds

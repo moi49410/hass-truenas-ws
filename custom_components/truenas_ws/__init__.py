@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from functools import partial
+import logging
 from typing import Any
 
 import voluptuous as vol
@@ -43,6 +44,7 @@ from .const import (
     ATTR_INCLUDE_SECRETS,
     ATTR_TYPE,
     ATTR_WAIT,
+    CONF_POOL_KEYS,
     CONF_VERIFY_SSL,
     DEFAULT_VERIFY_SSL,
     DOMAIN,
@@ -69,7 +71,9 @@ from .const import (
     SERVICE_SYSTEM_SHUTDOWN,
 )
 from . import actions
-from .coordinator import TrueNASConfigEntry, TrueNASCoordinator
+from .coordinator import TrueNASConfigEntry, TrueNASCoordinator, prop
+
+_LOGGER = logging.getLogger(__name__)
 
 PLATFORMS: list[Platform] = [
     Platform.BINARY_SENSOR,
@@ -271,14 +275,124 @@ def _register_services(hass: HomeAssistant) -> None:
             "locked": any(bool(d.get("locked")) for d in datasets),
         }
 
+    async def pool_key_roots(
+        coordinator: TrueNASCoordinator, pool: str
+    ) -> list[dict[str, Any]]:
+        """Encryption roots of the pool that use a key (not a passphrase)."""
+        datasets = await coordinator.client.call(
+            "pool.dataset.query", [[["pool", "=", pool]], {"extra": {"flat": True}}]
+        )
+        roots = []
+        for ds in datasets or []:
+            key_format = prop(ds.get("key_format"))
+            if (
+                ds.get("encrypted")
+                and ds.get("encryption_root") == ds.get("id")
+                and str(key_format).upper() == "HEX"
+            ):
+                roots.append(ds)
+        return roots
+
+    def saved_pool_keys(coordinator: TrueNASCoordinator, pool: str) -> dict[str, str]:
+        keys = coordinator.config_entry.data.get(CONF_POOL_KEYS) or {}
+        return dict(keys.get(pool) or {})
+
+    def store_pool_keys(
+        coordinator: TrueNASCoordinator, pool: str, keys: dict[str, str]
+    ) -> None:
+        entry = coordinator.config_entry
+        all_keys = dict(entry.data.get(CONF_POOL_KEYS) or {})
+        all_keys[pool] = keys
+        hass.config_entries.async_update_entry(
+            entry, data={**entry.data, CONF_POOL_KEYS: all_keys}
+        )
+
+    async def save_keys_before_export(
+        coordinator: TrueNASCoordinator, pool: str
+    ) -> int:
+        """Keep the keys of the pool's key-encrypted datasets in Home Assistant.
+
+        TrueNAS deletes them from its database on export; without a copy the
+        pool would stay locked after the next import. Refuses (raises) rather
+        than export a pool whose key could not be saved.
+        """
+        roots = await pool_key_roots(coordinator, pool)
+        if not roots:
+            return 0
+        keys = saved_pool_keys(coordinator, pool)
+        for ds in roots:
+            if ds.get("locked"):
+                if ds["id"] in keys:
+                    continue  # still locked: the saved key is the one to keep
+                raise HomeAssistantError(
+                    f"Dataset '{ds['id']}' is locked and its key is not saved in "
+                    "Home Assistant: export cancelled so the key is not lost"
+                )
+            try:
+                key = await coordinator.client.call_job(
+                    "pool.dataset.export_key", [ds["id"], False], timeout=60
+                )
+            except (TrueNASError, TimeoutError) as err:
+                raise HomeAssistantError(
+                    f"Could not save the encryption key of '{ds['id']}' "
+                    f"({err}): export cancelled so the key is not lost"
+                ) from err
+            if not isinstance(key, str) or not key:
+                raise HomeAssistantError(
+                    f"TrueNAS returned no key for '{ds['id']}': export cancelled "
+                    "so the key is not lost"
+                )
+            keys[ds["id"]] = key
+        store_pool_keys(coordinator, pool, keys)
+        return len(roots)
+
+    async def unlock_with_saved_keys(
+        coordinator: TrueNASCoordinator, pool: str
+    ) -> bool | None:
+        """Unlock the pool's locked datasets with the keys saved at export.
+
+        None: nothing to unlock with; True/False: unlock attempted and whether
+        every saved key was accepted.
+        """
+        keys = saved_pool_keys(coordinator, pool)
+        if not keys:
+            return None
+        state = await pool_lock_state(coordinator, pool)
+        if not state.get("locked"):
+            return None
+        options = {
+            "key_file": False,
+            "recursive": True,
+            "datasets": [{"name": n, "key": k} for n, k in keys.items()],
+        }
+        try:
+            result = await coordinator.client.call_job(
+                "pool.dataset.unlock", [pool, options], timeout=POOL_JOB_TIMEOUT
+            )
+        except (TrueNASError, TimeoutError) as err:
+            _LOGGER.warning("Unlock of pool %s with saved keys failed: %s", pool, err)
+            return False
+        failed = (result or {}).get("failed") or {}
+        if failed:
+            _LOGGER.warning(
+                "Saved keys refused for %s: %s",
+                pool,
+                {n: (v or {}).get("error") for n, v in failed.items()},
+            )
+        return not failed
+
     async def pool_import(call: ServiceCall) -> ServiceResponse:
         """Import an exported pool (e.g. an external backup disk) by name."""
         coordinator = _coordinator(hass, call)
         name = call.data[ATTR_NAME]
         if name in coordinator.data.pools:
+            unlocked = await unlock_with_saved_keys(coordinator, name)
+            if unlocked is not None:
+                await coordinator.async_request_refresh()
             return {
                 "imported": True,
                 "already_imported": True,
+                "unlocked_with_saved_keys": unlocked,
                 **await pool_lock_state(coordinator, name),
             }
         try:
@@ -298,10 +412,12 @@ def _register_services(hass: HomeAssistant) -> None:
             )
         except (TrueNASError, TimeoutError) as err:
             raise HomeAssistantError(f"Import of pool '{name}' failed: {err}") from err
+        unlocked = await unlock_with_saved_keys(coordinator, name)
         await coordinator.async_request_refresh()
         return {
             "imported": True,
             "already_imported": False,
+            "unlocked_with_saved_keys": unlocked,
             **await pool_lock_state(coordinator, name),
         }
 
@@ -314,6 +430,12 @@ def _register_services(hass: HomeAssistant) -> None:
         pool = coordinator.data.pools.get(name)
         if pool is None or "id" not in pool:
             raise ServiceValidationError(f"Pool '{name}' is not imported")
+        try:
+            await save_keys_before_export(coordinator, name)
+        except TrueNASError as err:
+            raise HomeAssistantError(
+                f"Export of pool '{name}' cancelled: {err}"
+            ) from err
         options = {"cascade": False, "restart_services": False, "destroy": False}
         try:
             await coordinator.client.call_job(
