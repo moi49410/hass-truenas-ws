@@ -303,6 +303,184 @@
           "description": "Utile seulement si plusieurs TrueNAS sont configurés."
         }
       }
+    },
+    "task_update": {
+      "name": "Modifier une tâche",
+      "description": "Active ou désactive une réplication, une tâche d'instantanés ou une synchro cloud, ou change son horaire (seuls les champs cron donnés changent). Ne supprime jamais une tâche.",
+      "fields": {
+        "type": {
+          "name": "Type de tâche",
+          "description": "replication, snapshot_task ou cloudsync."
+        },
+        "name": {
+          "name": "Tâche",
+          "description": "Nom (réplication), dataset (instantanés), description (synchro cloud) ou id."
+        },
+        "enabled": {
+          "name": "Activée",
+          "description": "Activer ou désactiver la tâche."
+        },
+        "schedule": {
+          "name": "Horaire",
+          "description": "Champs cron à changer : minute, hour, dom, month, dow."
+        },
+        "config_entry_id": {
+          "name": "Système TrueNAS",
+          "description": "Seulement si plusieurs systèmes TrueNAS sont configurés."
+        }
+      }
+    },
+    "share_update": {
+      "name": "Modifier un partage",
+      "description": "Active ou désactive un partage SMB ou NFS, le passe en lecture seule ou en lecture-écriture, ou change sa description. Ne supprime jamais un partage.",
+      "fields": {
+        "protocol": {
+          "name": "Protocole",
+          "description": "smb ou nfs."
+        },
+        "name": {
+          "name": "Partage",
+          "description": "Nom du partage SMB, chemin NFS ou id."
+        },
+        "enabled": {
+          "name": "Activé",
+          "description": "Activer ou désactiver le partage."
+        },
+        "readonly": {
+          "name": "Lecture seule",
+          "description": "Les clients peuvent seulement lire."
+        },
+        "comment": {
+          "name": "Description",
+          "description": "Texte affiché aux clients."
+        },
+        "config_entry_id": {
+          "name": "Système TrueNAS",
+          "description": "Seulement si plusieurs systèmes TrueNAS sont configurés."
+        }
+      }
+    },
+    "dataset_lock": {
+      "name": "Verrouiller un dataset",
+      "description": "Verrouille un dataset chiffré par phrase secrète (TrueNAS ne peut pas verrouiller un dataset chiffré par clé sans exporter son pool).",
+      "fields": {
+        "name": {
+          "name": "Dataset",
+          "description": "Racine de chiffrement à verrouiller."
+        },
+        "force_unmount": {
+          "name": "Forcer le démontage",
+          "description": "Démonter même si des fichiers sont ouverts."
+        },
+        "config_entry_id": {
+          "name": "Système TrueNAS",
+          "description": "Seulement si plusieurs systèmes TrueNAS sont configurés."
+        }
+      }
+    },
+    "dataset_unlock": {
+      "name": "Déverrouiller un dataset",
+      "description": "Déverrouille un dataset chiffré par clé avec la clé gardée par Home Assistant lors de l'export de son pool.",
+      "fields": {
+        "name": {
+          "name": "Dataset",
+          "description": "Dataset ou sa racine de chiffrement."
+        },
+        "config_entry_id": {
+          "name": "Système TrueNAS",
+          "description": "Seulement si plusieurs systèmes TrueNAS sont configurés."
+        }
+      }
+    },
+    "dataset_update": {
+      "name": "Modifier un dataset",
+      "description": "Change le quota (dataset et enfants), le refquota (dataset seul, en octets ; 0 l'enlève) ou le commentaire d'un dataset. Ne supprime jamais un dataset.",
+      "fields": {
+        "name": {
+          "name": "Dataset",
+          "description": "Chemin du dataset, ex. tank/documents."
+        },
+        "quota": {
+          "name": "Quota",
+          "description": "Octets pour le dataset et ses enfants, 0 pour aucun."
+        },
+        "refquota": {
+          "name": "Refquota",
+          "description": "Octets pour le dataset seul, 0 pour aucun."
+        },
+        "comments": {
+          "name": "Commentaire",
+          "description": "Texte libre."
+        },
+        "config_entry_id": {
+          "name": "Système TrueNAS",
+          "description": "Seulement si plusieurs systèmes TrueNAS sont configurés."
+        }
+      }
+    },
+    "user_create": {
+      "name": "Créer un utilisateur",
+      "description": "Crée un compte sur le NAS avec son propre groupe. Le mot de passe passe par Home Assistant : dans une automatisation il apparaît dans ses traces, mieux vaut appeler cette action depuis l'outil Actions.",
+      "fields": {
+        "username": {
+          "name": "Nom d'utilisateur",
+          "description": "Minuscules, chiffres, . _ -"
+        },
+        "full_name": {
+          "name": "Nom complet",
+          "description": "Affiché dans TrueNAS."
+        },
+        "password": {
+          "name": "Mot de passe",
+          "description": "Au moins 8 caractères."
+        },
+        "groups": {
+          "name": "Groupes",
+          "description": "Liste de groupes supplémentaires."
+        },
+        "smb": {
+          "name": "Accès SMB",
+          "description": "Autoriser l'accès aux partages de fichiers."
+        },
+        "config_entry_id": {
+          "name": "Système TrueNAS",
+          "description": "Seulement si plusieurs systèmes TrueNAS sont configurés."
+        }
+      }
+    },
+    "user_update": {
+      "name": "Modifier un utilisateur",
+      "description": "Change le nom, le mot de passe, les groupes (remplace la liste), le verrouillage ou l'accès SMB d'un compte du NAS. Les comptes intégrés sont refusés. Ne supprime jamais un compte.",
+      "fields": {
+        "username": {
+          "name": "Nom d'utilisateur",
+          "description": "Compte à modifier."
+        },
+        "full_name": {
+          "name": "Nom complet",
+          "description": ""
+        },
+        "password": {
+          "name": "Mot de passe",
+          "description": "Au moins 8 caractères."
+        },
+        "groups": {
+          "name": "Groupes",
+          "description": "Liste complète des groupes supplémentaires."
+        },
+        "locked": {
+          "name": "Verrouillé",
+          "description": "Empêcher la connexion."
+        },
+        "smb": {
+          "name": "Accès SMB",
+          "description": ""
+        },
+        "config_entry_id": {
+          "name": "Système TrueNAS",
+          "description": "Seulement si plusieurs systèmes TrueNAS sont configurés."
+        }
+      }
     }
   }
 }

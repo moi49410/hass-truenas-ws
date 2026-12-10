@@ -70,7 +70,7 @@ from .const import (
     SERVICE_SYSTEM_REBOOT,
     SERVICE_SYSTEM_SHUTDOWN,
 )
-from . import actions
+from . import actions, manage
 from .coordinator import TrueNASConfigEntry, TrueNASCoordinator, prop
 
 _LOGGER = logging.getLogger(__name__)
@@ -556,6 +556,7 @@ def _register_services(hass: HomeAssistant) -> None:
     hass.services.async_register(
         DOMAIN, SERVICE_SNAPSHOT_CREATE, snapshot_create, SNAPSHOT_SCHEMA
     )
+    manage.register(hass, _coordinator)
     hass.services.async_register(
         DOMAIN, SERVICE_SYSTEM_REBOOT, partial(power, "system.reboot"), ENTRY_SCHEMA
     )

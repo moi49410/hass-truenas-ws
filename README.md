@@ -50,6 +50,21 @@ toutes les 30 min.
 Les nouveaux éléments apparaissent sans redémarrage : pool importé, disque branché, app
 installée, nouvelle tâche…
 
+### Réglages modifiables depuis Home Assistant (0.8.0)
+
+Actions qui changent des réglages sans jamais rien supprimer :
+
+| Action | Effet |
+|---|---|
+| `truenas_ws.task_update` | activer/désactiver une réplication, une tâche d'instantanés ou une synchro cloud, changer son horaire (champs cron) |
+| `truenas_ws.share_update` | activer/désactiver un partage SMB ou NFS, lecture seule, description |
+| `truenas_ws.dataset_update` | quota, refquota, commentaire d'un dataset |
+| `truenas_ws.dataset_lock` / `dataset_unlock` | verrouiller un dataset chiffré par phrase secrète / déverrouiller un dataset chiffré par clé avec la clé gardée à l'export |
+| `truenas_ws.user_create` / `user_update` | créer un compte, changer nom, mot de passe, groupes, verrouillage, accès SMB (comptes intégrés refusés) |
+
+Supprimer une tâche, un partage, un dataset, un pool ou un compte reste réservé à l'interface TrueNAS.
+Le mot de passe passé à `user_create`/`user_update` apparaît dans les traces d'une automatisation : appelle ces actions depuis l'outil Actions.
+
 ### Disque de sauvegarde externe chiffré
 
 TrueNAS efface de sa base la clé d'un pool chiffré quand on l'exporte : au branchement suivant, le pool reste verrouillé.

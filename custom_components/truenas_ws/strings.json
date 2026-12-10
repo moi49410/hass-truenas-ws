@@ -303,6 +303,184 @@
           "description": "Only needed when several TrueNAS systems are configured."
         }
       }
+    },
+    "task_update": {
+      "name": "Change a task",
+      "description": "Turns a replication, periodic snapshot or cloud sync task on or off, or changes its schedule (only the cron fields given are changed). Never deletes a task.",
+      "fields": {
+        "type": {
+          "name": "Task type",
+          "description": "replication, snapshot_task or cloudsync."
+        },
+        "name": {
+          "name": "Task",
+          "description": "Task name (replication), dataset (snapshot task), description (cloud sync) or id."
+        },
+        "enabled": {
+          "name": "Enabled",
+          "description": "Turn the task on or off."
+        },
+        "schedule": {
+          "name": "Schedule",
+          "description": "Cron fields to change: minute, hour, dom, month, dow."
+        },
+        "config_entry_id": {
+          "name": "TrueNAS system",
+          "description": "Only needed when several TrueNAS systems are configured."
+        }
+      }
+    },
+    "share_update": {
+      "name": "Change a share",
+      "description": "Turns an SMB or NFS share on or off, makes it read-only or read-write, or changes its description. Never deletes a share.",
+      "fields": {
+        "protocol": {
+          "name": "Protocol",
+          "description": "smb or nfs."
+        },
+        "name": {
+          "name": "Share",
+          "description": "SMB share name, NFS path, or id."
+        },
+        "enabled": {
+          "name": "Enabled",
+          "description": "Turn the share on or off."
+        },
+        "readonly": {
+          "name": "Read-only",
+          "description": "Clients can only read."
+        },
+        "comment": {
+          "name": "Description",
+          "description": "Text shown to clients."
+        },
+        "config_entry_id": {
+          "name": "TrueNAS system",
+          "description": "Only needed when several TrueNAS systems are configured."
+        }
+      }
+    },
+    "dataset_lock": {
+      "name": "Lock a dataset",
+      "description": "Locks a passphrase-encrypted dataset (TrueNAS cannot lock key-encrypted ones without exporting their pool).",
+      "fields": {
+        "name": {
+          "name": "Dataset",
+          "description": "Encryption root to lock."
+        },
+        "force_unmount": {
+          "name": "Force unmount",
+          "description": "Unmount even if files are in use."
+        },
+        "config_entry_id": {
+          "name": "TrueNAS system",
+          "description": "Only needed when several TrueNAS systems are configured."
+        }
+      }
+    },
+    "dataset_unlock": {
+      "name": "Unlock a dataset",
+      "description": "Unlocks a key-encrypted dataset with the key Home Assistant saved when its pool was exported.",
+      "fields": {
+        "name": {
+          "name": "Dataset",
+          "description": "Dataset or its encryption root."
+        },
+        "config_entry_id": {
+          "name": "TrueNAS system",
+          "description": "Only needed when several TrueNAS systems are configured."
+        }
+      }
+    },
+    "dataset_update": {
+      "name": "Change a dataset",
+      "description": "Changes a dataset's quota (dataset and children), refquota (dataset only, bytes; 0 removes it) or comment. Never deletes a dataset.",
+      "fields": {
+        "name": {
+          "name": "Dataset",
+          "description": "Dataset path, e.g. tank/documents."
+        },
+        "quota": {
+          "name": "Quota",
+          "description": "Bytes for the dataset and its children, 0 for none."
+        },
+        "refquota": {
+          "name": "Refquota",
+          "description": "Bytes for the dataset alone, 0 for none."
+        },
+        "comments": {
+          "name": "Comment",
+          "description": "Free text."
+        },
+        "config_entry_id": {
+          "name": "TrueNAS system",
+          "description": "Only needed when several TrueNAS systems are configured."
+        }
+      }
+    },
+    "user_create": {
+      "name": "Create a user",
+      "description": "Creates a NAS account with its own group. The password is passed through Home Assistant: in an automation it shows in its traces, so prefer calling this from the Actions tool.",
+      "fields": {
+        "username": {
+          "name": "User name",
+          "description": "Lower case, digits, . _ -"
+        },
+        "full_name": {
+          "name": "Full name",
+          "description": "Shown in TrueNAS."
+        },
+        "password": {
+          "name": "Password",
+          "description": "At least 8 characters."
+        },
+        "groups": {
+          "name": "Groups",
+          "description": "List of extra group names."
+        },
+        "smb": {
+          "name": "SMB access",
+          "description": "Allow file sharing access."
+        },
+        "config_entry_id": {
+          "name": "TrueNAS system",
+          "description": "Only needed when several TrueNAS systems are configured."
+        }
+      }
+    },
+    "user_update": {
+      "name": "Change a user",
+      "description": "Changes a NAS account's name, password, groups (replaces the list), lock or SMB access. Built-in accounts are refused. Never deletes an account.",
+      "fields": {
+        "username": {
+          "name": "User name",
+          "description": "Account to change."
+        },
+        "full_name": {
+          "name": "Full name",
+          "description": ""
+        },
+        "password": {
+          "name": "Password",
+          "description": "At least 8 characters."
+        },
+        "groups": {
+          "name": "Groups",
+          "description": "Full list of extra group names."
+        },
+        "locked": {
+          "name": "Locked",
+          "description": "Prevent sign-in."
+        },
+        "smb": {
+          "name": "SMB access",
+          "description": ""
+        },
+        "config_entry_id": {
+          "name": "TrueNAS system",
+          "description": "Only needed when several TrueNAS systems are configured."
+        }
+      }
     }
   }
 }
