@@ -28,6 +28,9 @@ from homeassistant.helpers.selector import (
 from .api import TrueNASAuthError, TrueNASClient, TrueNASConnectionError, TrueNASError
 from .const import (
     CONF_FILTER_TEMPS,
+    CONF_SETTINGS_CODE,
+    CONF_SETTINGS_CODE_HASH,
+    CONF_SETTINGS_CODE_SALT,
     CONF_SCAN_INTERVAL,
     CONF_VERIFY_SSL,
     DEFAULT_FILTER_TEMPS,
@@ -37,6 +40,7 @@ from .const import (
     MIN_SCAN_INTERVAL,
 )
 from .coordinator import TrueNASConfigEntry
+from .settings_gate import hash_code
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -163,8 +167,23 @@ class TrueNASOptionsFlow(OptionsFlowWithReload):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Show the options."""
+        errors: dict[str, str] = {}
+        current = self.config_entry.options
         if user_input is not None:
-            return self.async_create_entry(data=user_input)
+            code = (user_input.pop(CONF_SETTINGS_CODE, "") or "").strip()
+            remove = user_input.pop("remove_settings_code", False)
+            options = dict(user_input)
+            if code and len(code) < 4:
+                errors[CONF_SETTINGS_CODE] = "code_too_short"
+            else:
+                if code:
+                    digest, salt = hash_code(code)
+                    options[CONF_SETTINGS_CODE_HASH] = digest
+                    options[CONF_SETTINGS_CODE_SALT] = salt
+                elif not remove and current.get(CONF_SETTINGS_CODE_HASH):
+                    options[CONF_SETTINGS_CODE_HASH] = current[CONF_SETTINGS_CODE_HASH]
+                    options[CONF_SETTINGS_CODE_SALT] = current[CONF_SETTINGS_CODE_SALT]
+                return self.async_create_entry(data=options)
         schema = vol.Schema(
             {
                 vol.Required(
@@ -187,6 +206,10 @@ class TrueNASOptionsFlow(OptionsFlowWithReload):
                         CONF_FILTER_TEMPS, DEFAULT_FILTER_TEMPS
                     ),
                 ): bool,
+                vol.Optional(CONF_SETTINGS_CODE): TextSelector(
+                    TextSelectorConfig(type=TextSelectorType.PASSWORD)
+                ),
+                vol.Optional("remove_settings_code", default=False): bool,
             }
         )
-        return self.async_show_form(step_id="init", data_schema=schema)
+        return self.async_show_form(step_id="init", data_schema=schema, errors=errors)

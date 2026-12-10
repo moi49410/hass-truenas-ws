@@ -63,6 +63,12 @@ Actions qui changent des réglages sans jamais rien supprimer :
 | `truenas_ws.user_create` / `user_update` | créer un compte, changer nom, mot de passe, groupes, verrouillage, accès SMB (comptes intégrés refusés) |
 
 Supprimer une tâche, un partage, un dataset, un pool ou un compte reste réservé à l'interface TrueNAS.
+
+**Verrou des réglages.** Dans les options de l'intégration, choisis un code (4 caractères minimum ; seule une empreinte salée est gardée).
+Les actions ci-dessus, ainsi que le redémarrage et l'arrêt du NAS, sont alors refusées tant que l'entité
+`lock.truenas_system_settings_lock` n'a pas été déverrouillée avec ce code ; elle se reverrouille seule après 15 minutes
+et à chaque redémarrage de Home Assistant. Après 5 codes faux, les essais sont bloqués 15 minutes.
+L'import/export de pool, les réplications et les autres lectures ne sont pas concernés, pour que les sauvegardes automatiques continuent.
 Le mot de passe passé à `user_create`/`user_update` apparaît dans les traces d'une automatisation : appelle ces actions depuis l'outil Actions.
 
 ### Disque de sauvegarde externe chiffré

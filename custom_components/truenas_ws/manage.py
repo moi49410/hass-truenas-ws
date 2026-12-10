@@ -356,6 +356,13 @@ def register(
         await _call(coordinator, "user.update", [user["id"], changes])
         return {"id": user["id"], "username": user["username"]}
 
+    def gated(handler: Callable) -> Callable:
+        async def run(call: ServiceCall) -> ServiceResponse:
+            get_coordinator(hass, call).settings_gate.check()
+            return await handler(call)
+
+        return run
+
     for service, handler, schema in (
         (SERVICE_TASK_UPDATE, task_update, TASK_SCHEMA),
         (SERVICE_SHARE_UPDATE, share_update, SHARE_SCHEMA),
@@ -368,7 +375,7 @@ def register(
         hass.services.async_register(
             DOMAIN,
             service,
-            handler,
+            gated(handler),
             schema,
             supports_response=SupportsResponse.OPTIONAL,
         )

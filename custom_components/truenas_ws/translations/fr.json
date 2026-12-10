@@ -38,13 +38,20 @@
         "title": "Options",
         "data": {
           "scan_interval": "Intervalle de lecture",
-          "filter_spurious_temps": "Ignorer les fausses lectures à 84 °C"
+          "filter_spurious_temps": "Ignorer les fausses lectures à 84 °C",
+          "settings_code": "Code du verrou des réglages",
+          "remove_settings_code": "Supprimer le verrou des réglages"
         },
         "data_description": {
           "scan_interval": "Secondes entre deux lectures. Les statistiques en direct (CPU, réseau, mémoire) sont envoyées par TrueNAS.",
-          "filter_spurious_temps": "Certains SSD NVMe (famille Samsung 980) renvoient par moments exactement 84 °C à cause d'un défaut de firmware. Activé, ces valeurs sont remplacées par la dernière valeur correcte ; la valeur brute reste dans les attributs."
+          "filter_spurious_temps": "Certains SSD NVMe (famille Samsung 980) renvoient par moments exactement 84 °C à cause d'un défaut de firmware. Activé, ces valeurs sont remplacées par la dernière valeur correcte ; la valeur brute reste dans les attributs.",
+          "settings_code": "Laisse vide pour garder le code actuel. Avec un code, les actions qui changent les réglages TrueNAS (tâches, partages, datasets, utilisateurs) ainsi que le redémarrage et l'arrêt sont refusées tant que l'entité « verrou des réglages » n'est pas déverrouillée avec ce code ; elle se reverrouille après 15 minutes. Seule une empreinte salée du code est gardée.",
+          "remove_settings_code": "Désactiver le verrou (les actions de réglage sont alors toujours permises)."
         }
       }
+    },
+    "error": {
+      "code_too_short": "Le code doit faire au moins 4 caractères."
     }
   },
   "services": {

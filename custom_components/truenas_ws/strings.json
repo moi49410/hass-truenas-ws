@@ -38,13 +38,20 @@
         "title": "Options",
         "data": {
           "scan_interval": "Polling interval",
-          "filter_spurious_temps": "Ignore spurious 84 °C readings"
+          "filter_spurious_temps": "Ignore spurious 84 °C readings",
+          "settings_code": "Settings lock code",
+          "remove_settings_code": "Remove the settings lock"
         },
         "data_description": {
           "scan_interval": "Seconds between two reads. Live statistics (CPU, network, memory) are pushed by TrueNAS.",
-          "filter_spurious_temps": "Some NVMe SSDs (Samsung 980 family) intermittently report exactly 84 °C because of a firmware issue. When on, those readings are replaced by the last good value; the raw value stays in the attributes."
+          "filter_spurious_temps": "Some NVMe SSDs (Samsung 980 family) intermittently report exactly 84 °C because of a firmware issue. When on, those readings are replaced by the last good value; the raw value stays in the attributes.",
+          "settings_code": "Leave empty to keep the current code. When a code is set, the actions that change TrueNAS settings (tasks, shares, datasets, users) and reboot/shutdown are refused until the 'settings lock' entity is unlocked with it; it locks again after 15 minutes. Only a salted hash of the code is stored.",
+          "remove_settings_code": "Turn the lock off (settings actions are then always allowed)."
         }
       }
+    },
+    "error": {
+      "code_too_short": "The code must have at least 4 characters."
     }
   },
   "services": {

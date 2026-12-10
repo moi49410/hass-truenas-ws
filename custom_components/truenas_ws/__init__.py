@@ -71,6 +71,7 @@ from .const import (
     SERVICE_SYSTEM_SHUTDOWN,
 )
 from . import actions, manage
+from .settings_gate import SettingsGate
 from .coordinator import TrueNASConfigEntry, TrueNASCoordinator, prop
 
 _LOGGER = logging.getLogger(__name__)
@@ -78,6 +79,7 @@ _LOGGER = logging.getLogger(__name__)
 PLATFORMS: list[Platform] = [
     Platform.BINARY_SENSOR,
     Platform.BUTTON,
+    Platform.LOCK,
     Platform.SENSOR,
     Platform.SWITCH,
     Platform.UPDATE,
@@ -146,6 +148,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: TrueNASConfigEntry) -> b
     except Exception:
         await client.close()
         raise
+    coordinator.settings_gate = SettingsGate(dict(entry.options))
     entry.runtime_data = coordinator
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
@@ -470,6 +473,7 @@ def _register_services(hass: HomeAssistant) -> None:
 
     async def power(method: str, call: ServiceCall) -> None:
         coordinator = _coordinator(hass, call)
+        coordinator.settings_gate.check()
         await _run(coordinator, method, ["Requested from Home Assistant"])
 
     for verb, service in (
