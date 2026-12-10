@@ -208,7 +208,7 @@
     },
     "pool_import": {
       "name": "Import a pool",
-      "description": "Imports an exported pool, for example an external backup disk that was just plugged in. Returns whether it is encrypted and still locked.",
+      "description": "Imports an exported pool, for example an external backup disk that was just plugged in. A key-encrypted pool is unlocked with the key Home Assistant saved when it was last exported. Returns whether it is encrypted, still locked, and whether the saved keys were used.",
       "fields": {
         "name": {
           "name": "Pool",
@@ -222,7 +222,7 @@
     },
     "pool_export": {
       "name": "Export a pool",
-      "description": "Exports (disconnects) a pool so its disks can be unplugged. Data is never destroyed.",
+      "description": "Exports (disconnects) a pool so its disks can be unplugged. Data is never destroyed. The keys of key-encrypted datasets are saved in Home Assistant first (TrueNAS forgets them on export), so the next import can unlock the pool; the export is cancelled if a key cannot be saved.",
       "fields": {
         "name": {
           "name": "Pool",

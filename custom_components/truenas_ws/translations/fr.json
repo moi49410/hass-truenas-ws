@@ -208,7 +208,7 @@
     },
     "pool_import": {
       "name": "Importer un pool",
-      "description": "Importe un pool exporté, par exemple un disque de sauvegarde externe qu'on vient de brancher. Indique s'il est chiffré et encore verrouillé.",
+      "description": "Importe un pool exporté, par exemple un disque de sauvegarde externe qui vient d'être branché. Un pool chiffré par clé est déverrouillé avec la clé que Home Assistant a gardée lors du dernier export. Indique s'il est chiffré, encore verrouillé, et si les clés gardées ont servi.",
       "fields": {
         "name": {
           "name": "Pool",
@@ -222,7 +222,7 @@
     },
     "pool_export": {
       "name": "Exporter un pool",
-      "description": "Exporte (déconnecte) un pool pour pouvoir débrancher ses disques. Les données ne sont jamais supprimées.",
+      "description": "Exporte (déconnecte) un pool pour pouvoir débrancher ses disques. Les données ne sont jamais détruites. Les clés des datasets chiffrés par clé sont d'abord gardées dans Home Assistant (TrueNAS les oublie à l'export), pour que le prochain import déverrouille le pool ; l'export est annulé si une clé ne peut pas être gardée.",
       "fields": {
         "name": {
           "name": "Pool",
