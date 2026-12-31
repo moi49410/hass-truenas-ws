@@ -313,20 +313,32 @@ class TrueNASClient:
         params: list[Any] | None = None,
         timeout: float = 3600,
         wait: bool = True,
+        raw_result: bool = False,
     ) -> Any:
-        """Start a job and (optionally) wait for its result."""
+        """Start a job and (optionally) wait for its result.
+
+        TrueNAS masks secret results (encryption keys) as "********" unless
+        raw_result is set.
+        """
         job_id = await self.call(method, params)
         if not wait or not isinstance(job_id, int):
             return job_id
-        return await self.wait_job(job_id, method, timeout)
+        return await self.wait_job(job_id, method, timeout, raw_result)
 
     async def wait_job(
-        self, job_id: int, method: str = "job", timeout: float = 3600
+        self,
+        job_id: int,
+        method: str = "job",
+        timeout: float = 3600,
+        raw_result: bool = False,
     ) -> Any:
         """Wait for a job to end and return its result."""
+        params: list[Any] = [[["id", "=", job_id]]]
+        if raw_result:
+            params.append({"extra": {"raw_result": True}})
         async with asyncio.timeout(timeout):
             while True:
-                jobs = await self.call("core.get_jobs", [[["id", "=", job_id]]])
+                jobs = await self.call("core.get_jobs", params)
                 if jobs:
                     job = jobs[0]
                     state = job.get("state")
