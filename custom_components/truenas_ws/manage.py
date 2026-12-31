@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 import logging
+import re
 from typing import Any
 
 import voluptuous as vol
@@ -246,9 +247,9 @@ def register(
         saved = (coordinator.config_entry.data.get(CONF_POOL_KEYS) or {}).get(
             pool
         ) or {}
-        if root not in saved:
+        if not re.fullmatch(r"[0-9a-fA-F]{64}", str(saved.get(root) or "")):
             raise ServiceValidationError(
-                f"Home Assistant has no saved key for '{root}': unlock it in TrueNAS "
+                f"Home Assistant has no usable saved key for '{root}': unlock it in TrueNAS "
                 "(the key is saved when its pool is exported with pool_export)"
             )
         result = await _call(

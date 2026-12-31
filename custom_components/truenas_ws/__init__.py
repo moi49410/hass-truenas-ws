@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from functools import partial
 import logging
+import re
 from typing import Any
 
 import voluptuous as vol
@@ -197,6 +198,11 @@ def _entry_any_state(hass: HomeAssistant, call: ServiceCall) -> ConfigEntry:
     return entries[0]
 
 
+def is_hex_key(key: Any) -> bool:
+    """True for a ZFS HEX key (64 hex digits), not for a masked "********"."""
+    return isinstance(key, str) and re.fullmatch(r"[0-9a-fA-F]{64}", key) is not None
+
+
 def _find_id(items: dict[str, dict[str, Any]], name: str, *keys: str) -> int:
     for task_id, item in items.items():
         if task_id == name or any(item.get(k) == name for k in keys):
@@ -325,7 +331,7 @@ def _register_services(hass: HomeAssistant) -> None:
         keys = saved_pool_keys(coordinator, pool)
         for ds in roots:
             if ds.get("locked"):
-                if ds["id"] in keys:
+                if is_hex_key(keys.get(ds["id"])):
                     continue  # still locked: the saved key is the one to keep
                 raise HomeAssistantError(
                     f"Dataset '{ds['id']}' is locked and its key is not saved in "
@@ -333,17 +339,20 @@ def _register_services(hass: HomeAssistant) -> None:
                 )
             try:
                 key = await coordinator.client.call_job(
-                    "pool.dataset.export_key", [ds["id"], False], timeout=60
+                    "pool.dataset.export_key",
+                    [ds["id"], False],
+                    timeout=60,
+                    raw_result=True,
                 )
             except (TrueNASError, TimeoutError) as err:
                 raise HomeAssistantError(
                     f"Could not save the encryption key of '{ds['id']}' "
                     f"({err}): export cancelled so the key is not lost"
                 ) from err
-            if not isinstance(key, str) or not key:
+            if not is_hex_key(key):
                 raise HomeAssistantError(
-                    f"TrueNAS returned no key for '{ds['id']}': export cancelled "
-                    "so the key is not lost"
+                    f"TrueNAS returned no usable key for '{ds['id']}' (missing or "
+                    "masked): export cancelled so the key is not lost"
                 )
             keys[ds["id"]] = key
         store_pool_keys(coordinator, pool, keys)
@@ -357,7 +366,9 @@ def _register_services(hass: HomeAssistant) -> None:
         None: nothing to unlock with; True/False: unlock attempted and whether
         every saved key was accepted.
         """
-        keys = saved_pool_keys(coordinator, pool)
+        keys = {
+            n: k for n, k in saved_pool_keys(coordinator, pool).items() if is_hex_key(k)
+        }
         if not keys:
             return None
         state = await pool_lock_state(coordinator, pool)
